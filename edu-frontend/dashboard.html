@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduVision Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Welcome to EduVision Dashboard</h2>
+
+    <button onclick="logout()">Logout</button>
+
+    <h3>Upload a Video</h3>
+    <input type="file" id="videoFile" accept="video/mp4" />
+    <button onclick="uploadVideo()">Upload</button>
+    <progress id="progressBar" value="0" max="100" style="display:none;"></progress>
+    <p id="message"></p>
+
+    <h3>Available Videos</h3>
+    <div id="videoList"></div>
+  </div>
+
+  <script>
+    // Protect dashboard
+    if (localStorage.getItem("loggedIn") !== "true") {
+      window.location.href = "login.html";
+    }
+
+    async function uploadVideo() {
+      const fileInput = document.getElementById("videoFile");
+      const file = fileInput.files[0];
+      const progressBar = document.getElementById("progressBar");
+      const message = document.getElementById("message");
+
+      if (!file) {
+        alert("Please select a video first!");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("video", file);
+
+      progressBar.style.display = "block";
+      progressBar.value = 0;
+      message.textContent = "Uploading...";
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "http://localhost:5000/upload", true);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percent = (event.loaded / event.total) * 100;
+          progressBar.value = percent;
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status === 200) {
+          const response = JSON.parse(xhr.responseText);
+          message.innerHTML = `✅ Uploaded: <b>${response.filename}</b>`;
+          addVideoToList(response.filename);
+        } else {
+          message.textContent = "❌ Upload failed!";
+        }
+      };
+
+      xhr.send(formData);
+    }
+
+    function addVideoToList(filename) {
+      const videoList = document.getElementById("videoList");
+      const videoDiv = document.createElement("div");
+      videoDiv.innerHTML = `
+        <p>${filename}</p>
+        <video width="100%" controls>
+          <source src="http://localhost:5000/stream/${filename}" type="video/mp4">
+        </video>
+      `;
+      videoList.prepend(videoDiv);
+    }
+
+    function logout() {
+      localStorage.removeItem("loggedIn");
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>
